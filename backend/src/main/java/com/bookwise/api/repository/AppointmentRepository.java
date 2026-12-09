@@ -12,19 +12,27 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
-public interface AppointmentRepository extends JpaRepository<Appointment,Long> {
-    Optional<Appointment> findByTenantIdAndId(Long tenantId,Long id);
+public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
 
-    Optional<Appointment> findByIdAndCustomerId(Long id,Long customerId);
+    Optional<Appointment> findByTenantIdAndId(Long tenantId, Long id);
+
+    Optional<Appointment> findByIdAndCustomerId(Long id, Long customerId);
 
     List<Appointment> findAllByCustomerIdOrderByStartAtDesc(Long customerId);
 
     List<Appointment> findAllByTenantIdOrderByStartAtAsc(Long tenantId);
 
-    List<Appointment> findAllByTenantIdAndEmployeeIdOrderByStartAtAsc(Long tenantId,Long employeeId);
+    List<Appointment> findAllByTenantIdAndEmployeeIdOrderByStartAtAsc(
+            Long tenantId, Long employeeId);
 
-    List<Appointment> findAllByTenantIdAndStatusAndEndAtGreaterThan
-            (Long tenantId, AppointmentStatus status, OffsetDateTime endAt);
+    List<Appointment> findAllByTenantIdAndStatusAndEndAtGreaterThan(
+            Long tenantId, AppointmentStatus status, OffsetDateTime endAt);
+
+    boolean existsByTenantId(Long tenantId);
+
+    boolean existsByTenantIdAndEmployeeIdAndStatusAndEndAtGreaterThan(
+            Long tenantId, Long employeeId,
+            AppointmentStatus status, OffsetDateTime endAt);
 
     @Query("""
             SELECT a FROM Appointment a

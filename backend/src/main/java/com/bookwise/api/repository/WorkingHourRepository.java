@@ -6,12 +6,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 import java.util.Optional;
 
-public interface WorkingHourRepository extends JpaRepository<WorkingHour,Long> {
-    Optional<WorkingHour>findByTenantIdAndId(Long tenantId,Long id);
+public interface WorkingHourRepository extends JpaRepository<WorkingHour, Long> {
 
-    List<WorkingHour> findAllByTenantIdAndEmployeeIdOrderByDayOfWeekAscStartMinuteAsc
-            (Long tenantId,Long employeeId);
+    Optional<WorkingHour> findByTenantIdAndId(Long tenantId, Long id);
 
-    List<WorkingHour> findAllByTenantIdAndEmployeeIdAndDayOfWeekOrderByStartMinuteAsc
-            (Long tenantId,Long employeeId,Short dayOfWeek);
+    List<WorkingHour> findAllByTenantIdAndEmployeeIdOrderByDayOfWeekAscStartMinuteAsc(
+            Long tenantId, Long employeeId);
+
+    List<WorkingHour> findAllByTenantIdAndEmployeeIdAndDayOfWeekOrderByStartMinuteAsc(
+            Long tenantId, Long employeeId, Short dayOfWeek);
 }

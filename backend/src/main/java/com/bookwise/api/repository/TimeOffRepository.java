@@ -7,12 +7,13 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
-public interface TimeOffRepository extends JpaRepository<TimeOff,Long> {
-    Optional<TimeOff> findByTenantIdAndId(Long tenantId,Long id);
+public interface TimeOffRepository extends JpaRepository<TimeOff, Long> {
 
-    List<TimeOff> findAllByTenantIdAndEmployeeIdOrderByStartAtAsc
-            (Long tenantId, Long employeeId);
+    Optional<TimeOff> findByTenantIdAndId(Long tenantId, Long id);
 
-    List<TimeOff> findAllByTenantIdAndEmployeeIdAndStartAtLessThanAndEndAtGreaterThan
-            (Long tenantId, Long employeeId, OffsetDateTime endAt,OffsetDateTime startAt);
+    List<TimeOff> findAllByTenantIdAndEmployeeIdOrderByStartAtAsc(
+            Long tenantId, Long employeeId);
+
+    List<TimeOff> findAllByTenantIdAndEmployeeIdAndStartAtLessThanAndEndAtGreaterThan(
+            Long tenantId, Long employeeId, OffsetDateTime endAt, OffsetDateTime startAt);
 }
