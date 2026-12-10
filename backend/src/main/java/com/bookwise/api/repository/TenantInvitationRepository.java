@@ -19,4 +19,7 @@ public interface TenantInvitationRepository extends JpaRepository<TenantInvitati
     @Query("SELECT ti FROM TenantInvitation ti WHERE ti.tenant.id = :tenantId AND ti.id = :id")
     Optional<TenantInvitation> findByIdForUpdate(@Param("tenantId") Long tenantId,
                                                  @Param("id") Long id);
+
+    @Query("SELECT ti.tenant.id FROM TenantInvitation ti WHERE ti.tokenHash = :tokenHash")
+    Optional<Long> findTenantIdByTokenHash(@Param("tokenHash") String tokenHash);
 }
