@@ -38,6 +38,8 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             Long tenantId, Long employeeId, Long serviceId,
             AppointmentStatus status, OffsetDateTime endAt);
 
+    List<Appointment> findAllByTenantIdAndEmployeeIdAndStatusAndEndAtGreaterThan(Long tenantId,Long employeeId,AppointmentStatus status,OffsetDateTime endAt);
+
     @Query("""
             SELECT a FROM Appointment a
             WHERE a.tenant.id = :tenantId

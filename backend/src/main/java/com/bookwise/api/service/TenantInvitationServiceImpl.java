@@ -149,6 +149,9 @@ public class TenantInvitationServiceImpl implements TenantInvitationService {
             membership.setUser(user);
             membership.setRole(TenantRole.EMPLOYEE);
             membership.setCreatedAt(now);
+        } else if (!membership.isActive()) {
+            membership.setRole(TenantRole.EMPLOYEE);
+
         }
 
         membership.setActive(true);

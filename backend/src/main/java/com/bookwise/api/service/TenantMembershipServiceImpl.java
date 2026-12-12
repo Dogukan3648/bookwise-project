@@ -2,14 +2,12 @@ package com.bookwise.api.service;
 
 import com.bookwise.api.entity.Employee;
 import com.bookwise.api.entity.Tenant;
+import com.bookwise.api.entity.TenantInvitation;
 import com.bookwise.api.entity.TenantMembership;
 import com.bookwise.api.enums.AppointmentStatus;
 import com.bookwise.api.enums.TenantRole;
 import com.bookwise.api.exception.BookwiseException;
-import com.bookwise.api.repository.AppointmentRepository;
-import com.bookwise.api.repository.EmployeeRepository;
-import com.bookwise.api.repository.TenantMembershipRepository;
-import com.bookwise.api.repository.TenantRepository;
+import com.bookwise.api.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,18 +25,20 @@ public class TenantMembershipServiceImpl implements TenantMembershipService {
     private AppointmentRepository appointmentRepository;
     private TenantService tenantService;
     private UserService userService;
+    private TenantInvitationRepository tenantInvitationRepository;
 
 
     @Autowired
     public TenantMembershipServiceImpl(TenantRepository tenantRepository,TenantMembershipRepository tenantMembershipRepository,
        EmployeeRepository employeeRepository,AppointmentRepository appointmentRepository,
-        TenantService tenantService,UserService userService){
+        TenantService tenantService,UserService userService,TenantInvitationRepository tenantInvitationRepository){
         this.tenantMembershipRepository = tenantMembershipRepository;
         this.tenantRepository = tenantRepository;
         this.employeeRepository = employeeRepository;
         this.appointmentRepository = appointmentRepository;
         this.tenantService = tenantService;
         this.userService = userService;
+        this.tenantInvitationRepository = tenantInvitationRepository;
     }
 
 
@@ -86,20 +86,28 @@ public class TenantMembershipServiceImpl implements TenantMembershipService {
     @Override
     @Transactional
     public void delete(Long tenantId, Long userId, Long membershipId) {
-        TenantMembership membership = getMembershipForUpdate(tenantId,userId,membershipId);
 
-        checkLastAdmin(tenantId,membership);
+        TenantMembership membership = getMembershipForUpdate(
+                tenantId, userId, membershipId);
+
+        checkLastAdmin(tenantId, membership);
 
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
 
-        Employee employee = employeeRepository.findByTenantIdAndMembershipId(tenantId,membershipId)
+        Employee employee = employeeRepository
+                .findByTenantIdAndMembershipId(tenantId, membershipId)
                 .orElse(null);
 
-        if (employee != null){
-            if (appointmentRepository.existsByTenantIdAndEmployeeIdAndStatusAndEndAtGreaterThan(
-                    tenantId,employee.getId(), AppointmentStatus.CONFIRMED,now
-            )){
-                throw new BookwiseException("Employee has ongoing or upcoming appointments",HttpStatus.CONFLICT);
+        if (employee != null) {
+
+            if (appointmentRepository
+                    .existsByTenantIdAndEmployeeIdAndStatusAndEndAtGreaterThan(
+                            tenantId, employee.getId(),
+                            AppointmentStatus.CONFIRMED, now)) {
+
+                throw new BookwiseException(
+                        "Employee has ongoing or upcoming appointments",
+                        HttpStatus.CONFLICT);
             }
 
             employee.setActive(false);
@@ -107,11 +115,21 @@ public class TenantMembershipServiceImpl implements TenantMembershipService {
 
             employeeRepository.save(employee);
         }
+
         membership.setActive(false);
         membership.setUpdatedAt(now);
 
         tenantMembershipRepository.save(membership);
 
+        List<TenantInvitation> invitations = tenantInvitationRepository
+                .findAllByTenantIdAndInvitedUserIdAndAcceptedAtIsNullAndRevokedAtIsNullAndExpiresAtGreaterThan(
+                        tenantId, membership.getUser().getId(), now);
+
+        for (TenantInvitation invitation : invitations) {
+            invitation.setRevokedAt(now);
+        }
+
+        tenantInvitationRepository.saveAll(invitations);
     }
 
     private TenantMembership getMembershipForUpdate(Long tenantId,Long userId,Long membershipId){
