@@ -119,27 +119,30 @@ public class TenantServiceImpl implements TenantService{
 
         return tenantRepository.save(existingTenant);
     }
-
     @Override
     @Transactional
     public void delete(Long tenantId, Long userId) {
-    Tenant tenant = tenantRepository.findByIdForUpdate(tenantId).filter(Tenant::isActive)
-            .orElseThrow(() -> new BookwiseException("Tenant not found",HttpStatus.NOT_FOUND));
 
-    checkAdmin(tenantId,userId);
-    OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        Tenant tenant = tenantRepository.findByIdForUpdate(tenantId)
+                .filter(Tenant::isActive)
+                .orElseThrow(() -> new BookwiseException(
+                        "Tenant not found", HttpStatus.NOT_FOUND));
 
-        if (!appointmentRepository.findAllByTenantIdAndStatusAndEndAtGreaterThan(
-                tenantId, AppointmentStatus.CONFIRMED, now
-        ).isEmpty()) {
-            throw new BookwiseException("Tenant has ongoing or upcoming appointments",HttpStatus.CONFLICT);
+        checkAdmin(tenantId, userId);
+
+        if (appointmentRepository.existsByTenantIdAndStatus(
+                tenantId, AppointmentStatus.CONFIRMED)) {
+
+            throw new BookwiseException(
+                    "Tenant has unresolved appointments",
+                    HttpStatus.CONFLICT);
         }
+
         tenant.setActive(false);
-        tenant.setUpdatedAt(now);
+        tenant.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
 
         tenantRepository.save(tenant);
     }
-
     private void checkAdmin(Long tenantId,Long userId){
         userService.findById(userId);
 

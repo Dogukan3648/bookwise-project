@@ -20,6 +20,9 @@ public interface TenantInvitationRepository extends JpaRepository<TenantInvitati
     List<TenantInvitation> findAllByTenantIdAndInvitedUserIdAndAcceptedAtIsNullAndRevokedAtIsNullAndExpiresAtGreaterThan
             (Long tenantId, Long invitedUserId, OffsetDateTime now);
 
+    List<TenantInvitation> findAllByTenantIdAndInvitedByMembershipIdAndAcceptedAtIsNullAndRevokedAtIsNullAndExpiresAtGreaterThan(
+            Long tenantId, Long membershipId, OffsetDateTime now);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT ti FROM TenantInvitation ti WHERE ti.tenant.id = :tenantId AND ti.id = :id")
     Optional<TenantInvitation> findByIdForUpdate(@Param("tenantId") Long tenantId,

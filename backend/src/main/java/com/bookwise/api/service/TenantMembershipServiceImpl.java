@@ -67,18 +67,29 @@ public class TenantMembershipServiceImpl implements TenantMembershipService {
 
     @Override
     @Transactional
-    public TenantMembership update(Long tenantId, Long userId, Long membershipId, TenantRole role) {
-        TenantMembership membership = getMembershipForUpdate(tenantId,userId,membershipId);
+    public TenantMembership update(Long tenantId, Long userId,
+                                   Long membershipId, TenantRole role) {
 
-        if (role == null){
-            throw new BookwiseException("Invalid role",HttpStatus.BAD_REQUEST);
+        TenantMembership membership = getMembershipForUpdate(
+                tenantId, userId, membershipId);
+
+        if (role == null) {
+            throw new BookwiseException(
+                    "Invalid role", HttpStatus.BAD_REQUEST);
         }
-        if (role == TenantRole.EMPLOYEE) {
-            checkLastAdmin(tenantId,membership);
+
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+
+        if (membership.getRole() == TenantRole.ADMIN
+                && role == TenantRole.EMPLOYEE) {
+
+            checkLastAdmin(tenantId, membership);
+
+            revokeIssuedInvitations(tenantId, membershipId, now);
         }
 
         membership.setRole(role);
-        membership.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        membership.setUpdatedAt(now);
 
         return tenantMembershipRepository.save(membership);
     }
@@ -130,6 +141,10 @@ public class TenantMembershipServiceImpl implements TenantMembershipService {
         }
 
         tenantInvitationRepository.saveAll(invitations);
+
+        if (membership.getRole() == TenantRole.ADMIN) {
+            revokeIssuedInvitations(tenantId,membershipId,now);
+        }
     }
 
     private TenantMembership getMembershipForUpdate(Long tenantId,Long userId,Long membershipId){
@@ -149,5 +164,19 @@ public class TenantMembershipServiceImpl implements TenantMembershipService {
                 tenantMembershipRepository.countByTenantIdAndRoleAndActiveTrue(tenantId,TenantRole.ADMIN) <= 1){
             throw new BookwiseException("Last admin cannot be removed or demoted",HttpStatus.CONFLICT);
         }
+    }
+    private void revokeIssuedInvitations(Long tenantId,
+                                         Long membershipId,
+                                         OffsetDateTime now) {
+
+        List<TenantInvitation> invitations = tenantInvitationRepository
+                .findAllByTenantIdAndInvitedByMembershipIdAndAcceptedAtIsNullAndRevokedAtIsNullAndExpiresAtGreaterThan(
+                        tenantId, membershipId, now);
+
+        for (TenantInvitation invitation : invitations) {
+            invitation.setRevokedAt(now);
+        }
+
+        tenantInvitationRepository.saveAll(invitations);
     }
 }
