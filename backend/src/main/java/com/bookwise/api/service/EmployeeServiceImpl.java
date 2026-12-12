@@ -109,6 +109,13 @@ public class EmployeeServiceImpl implements EmployeeService{
     }
 
     @Override
+    public List<Employee> findActiveEmployeesByServiceId(String slug, Long serviceId) {
+        Tenant tenant = tenantService.findBySlug(slug);
+
+        return employeeRepository.findActiveEmployeesByServiceId(tenant.getId(),serviceId);
+    }
+
+    @Override
     @Transactional
     public Employee update(Long tenantId, Long userId, Long employeeId, Employee employee) {
         getTenantForUpdate(tenantId,userId);

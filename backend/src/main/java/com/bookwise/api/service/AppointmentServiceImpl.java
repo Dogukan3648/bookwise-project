@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.*;
-import java.time.zone.ZoneOffsetTransition;
 import java.util.List;
 
 @Service
@@ -408,73 +407,12 @@ public class AppointmentServiceImpl implements AppointmentService {
                 .findAllByTenantIdAndEmployeeIdAndDayOfWeekOrderByStartMinuteAsc(
                         tenantId, employeeId, dayOfWeek);
 
-        Instant start = startAt.toInstant();
-        Instant end = endAt.toInstant();
+        if (!WorkingHourSupport.isWithinWorkingHours(
+                startAt, endAt, zoneId, workingHours)) {
 
-        while (start.isBefore(end)) {
-
-            ZoneOffset offset = zoneId.getRules().getOffset(start);
-
-            ZoneOffsetTransition transition =
-                    zoneId.getRules().nextTransition(start);
-
-            Instant segmentEnd = end;
-
-            if (transition != null
-                    && transition.getInstant().isBefore(end)) {
-
-                segmentEnd = transition.getInstant();
-            }
-
-            LocalDateTime localStart =
-                    LocalDateTime.ofInstant(start, offset);
-
-            LocalDateTime localEnd =
-                    LocalDateTime.ofInstant(segmentEnd, offset);
-
-            if (!localStart.toLocalDate().equals(date)
-                    || localEnd.isAfter(date.plusDays(1).atStartOfDay())
-                    || !isCovered(localStart, localEnd, date, workingHours)) {
-
-                throw new BookwiseException(
-                        "Appointment is outside working hours",
-                        HttpStatus.CONFLICT);
-            }
-
-            start = segmentEnd;
+            throw new BookwiseException(
+                    "Appointment is outside working hours",
+                    HttpStatus.CONFLICT);
         }
-    }
-
-    private boolean isCovered(LocalDateTime start,
-                              LocalDateTime end,
-                              LocalDate date,
-                              List<WorkingHour> workingHours) {
-
-        LocalDateTime coveredUntil = start;
-
-        for (WorkingHour workingHour : workingHours) {
-
-            LocalDateTime hourStart = date.atStartOfDay()
-                    .plusMinutes(workingHour.getStartMinute());
-
-            LocalDateTime hourEnd = date.atStartOfDay()
-                    .plusMinutes(workingHour.getEndMinute());
-
-            if (!hourEnd.isAfter(coveredUntil)) {
-                continue;
-            }
-
-            if (hourStart.isAfter(coveredUntil)) {
-                return false;
-            }
-
-            coveredUntil = hourEnd;
-
-            if (!coveredUntil.isBefore(end)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

@@ -9,6 +9,8 @@ public interface BookableServiceService {
 
     BookableService findById(Long tenantId,Long userId,Long serviceId);
 
+    List<BookableService> findAllActiveByTenantSlug(String slug);
+
     List<BookableService> findAll(Long tenantId,Long userId);
 
     BookableService update(Long tenantId,Long userId,Long serviceId,BookableService service);

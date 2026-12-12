@@ -60,6 +60,13 @@ public class BookableServiceServiceImpl implements BookableServiceService{
     }
 
     @Override
+    public List<BookableService> findAllActiveByTenantSlug(String slug) {
+        Tenant tenant = tenantService.findBySlug(slug);
+
+        return bookableServiceRepository.findAllByTenantIdAndActiveTrue(tenant.getId());
+    }
+
+    @Override
     public List<BookableService> findAll(Long tenantId, Long userId) {
        tenantService.findById(tenantId,userId);
 
@@ -78,7 +85,6 @@ public class BookableServiceServiceImpl implements BookableServiceService{
         existingService.setDescription(service.getDescription());
         existingService.setDurationMinutes(service.getDurationMinutes());
         existingService.setPrice(service.getPrice());
-        existingService.setActive(service.isActive());
         existingService.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
 
         return bookableServiceRepository.save(existingService);
