@@ -1,5 +1,6 @@
 package com.bookwise.api.service;
 
+import com.bookwise.api.dto.TenantInvitationResponseDto;
 import com.bookwise.api.entity.Tenant;
 import com.bookwise.api.entity.TenantInvitation;
 import com.bookwise.api.entity.TenantMembership;
@@ -48,7 +49,7 @@ public class TenantInvitationServiceImpl implements TenantInvitationService {
 
     @Override
     @Transactional
-    public String save(Long tenantId, Long userId, Long invitedUserId) {
+    public TenantInvitationResponseDto save(Long tenantId, Long userId, Long invitedUserId) {
 
         Tenant tenant = getActiveTenantForUpdate(tenantId);
         TenantMembership adminMembership = getAdminMembership(tenantId, userId);
@@ -79,9 +80,9 @@ public class TenantInvitationServiceImpl implements TenantInvitationService {
         invitation.setCreatedAt(now);
         invitation.setExpiresAt(now.plusHours(48));
 
-        tenantInvitationRepository.save(invitation);
+       TenantInvitation savedInvitation = tenantInvitationRepository.save(invitation);
 
-        return token;
+       return new TenantInvitationResponseDto(savedInvitation.getId(),token);
     }
 
     @Override

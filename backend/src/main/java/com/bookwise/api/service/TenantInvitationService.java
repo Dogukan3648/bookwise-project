@@ -1,9 +1,10 @@
 package com.bookwise.api.service;
 
+import com.bookwise.api.dto.TenantInvitationResponseDto;
 import com.bookwise.api.entity.TenantMembership;
 
 public interface TenantInvitationService {
-    String save(Long tenantId,Long userId,Long invitedUserId);
+    TenantInvitationResponseDto save(Long tenantId, Long userId, Long invitedUserId);
 
     TenantMembership acceptInvitation(String token,Long userId);
 
